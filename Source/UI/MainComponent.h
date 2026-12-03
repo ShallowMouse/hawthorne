@@ -47,6 +47,8 @@ private:
 class MeterBridge : public juce::Component
 {
 public:
+    // (it paints all of itself: a meter moving redraws the bridge under it, not the whole machine)
+    MeterBridge() { setOpaque (true); }
     juce::OwnedArray<ChannelModule> modules;
     /** Meters per row (8 / 12 / 16 / 24), or 0: fit them all in without scrolling. */
     void setPerRow (int n) { perRowSetting = n == 0 || n == 8 || n == 12 || n == 16 || n == 24 ? n : 8; }

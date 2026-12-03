@@ -3196,6 +3196,8 @@ void MainComponent::timerCallback()
     {
         frameRms[(size_t) t] = engine.popTrackRms (t);
         framePeak[(size_t) t] = engine.popTrackPeak (t);
+        static const bool stress = juce::SystemStats::getEnvironmentVariable ("HAWTHORNE_UI_STRESS", {}).isNotEmpty();   // (timing the drawing)
+        if (stress) { frameRms[(size_t) t] = 0.05f + 0.25f * juce::Random::getSystemRandom().nextFloat(); framePeak[(size_t) t] = frameRms[(size_t) t] * 2.5f; }
     }
     frameMasterRms = { engine.popMasterRms (0), engine.popMasterRms (1) };
     frameMasterPeak = { engine.popMasterPeak (0), engine.popMasterPeak (1) };
@@ -3203,7 +3205,8 @@ void MainComponent::timerCallback()
     for (int t = 0; t < bridge.modules.size(); ++t)
     {
         auto* m = bridge.modules[t];
-        m->setArmed (engine.isArmed (t), rec, flash);
+        static const bool stressArm = juce::SystemStats::getEnvironmentVariable ("HAWTHORNE_UI_STRESS", {}).isNotEmpty();
+        m->setArmed (stressArm || engine.isArmed (t), stressArm || rec, flash);
         {
             const int sys = engine.getNoiseReduction(), mode = engine.getTrackNr (t);
             const bool armedT = engine.isArmed (t);
