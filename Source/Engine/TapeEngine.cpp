@@ -2229,7 +2229,7 @@ juce::String TapeEngine::beginRecordPass (bool pendingStart, bool reverse)
         for (auto& s : p->masterStreams) if (s != nullptr) s->finish();
     };
 
-    auto openStream = [&] (const juce::File& file, const std::atomic<juce::int64>* startAt, juce::String& err) -> std::shared_ptr<RecordingStream>
+    auto openStream = [&] (const juce::File& file, const std::atomic<juce::int64>* startAt, juce::String& err, int late = 0) -> std::shared_ptr<RecordingStream>
     {
         if (! file.existsAsFile() && ! TapeFile::createEmpty (file, sr, err))
             return nullptr;
@@ -2239,13 +2239,13 @@ juce::String TapeEngine::beginRecordPass (bool pendingStart, bool reverse)
         {
             if (! tape->open (file, sr, err))
                 return nullptr;
-            return std::make_shared<RecordingStream> (std::move (tape), file, fifoSize, flushInterval, startAt, 0);
+            return std::make_shared<RecordingStream> (std::move (tape), file, fifoSize, flushInterval, startAt, late);
         }
         // backwards: the pass goes to a scratch file first, and onto the tape reversed at the end
         const auto scratch = juce::File::getSpecialLocation (juce::File::tempDirectory).getNonexistentChildFile ("hawthorne-reverse", ".wav");
         if (! TapeFile::createEmpty (scratch, sr, err) || ! tape->open (scratch, sr, err))
             return nullptr;
-        auto s = std::make_shared<RecordingStream> (std::move (tape), file, fifoSize, flushInterval, startAt, 0);
+        auto s = std::make_shared<RecordingStream> (std::move (tape), file, fifoSize, flushInterval, startAt, late);
         s->setReverse (scratch, sr);
         return s;
     };
@@ -2256,7 +2256,13 @@ juce::String TapeEngine::beginRecordPass (bool pendingStart, bool reverse)
             continue;
 
         juce::String err;
-        p->streams[(size_t) t] = openStream (reel->getTapeFile (t), &p->trackStart, err);
+        // inside MELVILLE: an input from something that runs after Hawthorne (FULLER, when the tape
+        // triggers it) arrives a block late - it goes onto the tape that much earlier
+        int late = 0;
+        if (const auto* rt = routing.load(); rt != nullptr && inputLateness != nullptr)
+            if (const int in = rt->input[(size_t) t]; in >= 0)
+                late = juce::jmax (0, inputLateness (in));
+        p->streams[(size_t) t] = openStream (reel->getTapeFile (t), &p->trackStart, err, late);
         if (p->streams[(size_t) t] == nullptr) { abandon(); return err; }
     }
 

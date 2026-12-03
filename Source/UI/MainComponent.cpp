@@ -773,6 +773,7 @@ MainComponent::MainComponent (juce::ApplicationProperties& p) : props (p)
             s.mtcOut = {};                   // (MELVILLE sends MTC)
             applySyncSettings (s);
         };
+        engine.inputLateness = [] (int in) { return melville::inputLateness ("hawthorne", in); };
         engine.onTapeSync = [] (double tapeAtStart, double tapePerSample, int flags)
         {
             if ((flags & hawthorne::net::TapeSync::reelLoaded) == 0) return;    // (no reel: MELVILLE's own clock)

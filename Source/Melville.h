@@ -19,5 +19,6 @@ namespace melville
     inline bool attach (juce::AudioDeviceManager&, const char*) { return false; }
     inline std::unique_ptr<juce::Component> midiInputsPanel (juce::AudioDeviceManager&) { return {}; }
     inline hawthorne::NetReceiver* networkReceiver() noexcept { return nullptr; }
+    inline int inputLateness (const char*, int) { return 0; }
 }
 #endif

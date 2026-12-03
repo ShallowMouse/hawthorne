@@ -162,6 +162,9 @@ public:
     /** Inside MELVILLE: called on the audio thread each block, with where an input sample at
         the block's start lands on tape, the tape speed (0 stopped) and the sync flags. */
     std::function<void (double tapeAtStart, double tapePerSample, int flags)> onTapeSync;
+    /** Message thread, when recording starts: how late (samples) a device input hears what's on it
+        (inside MELVILLE, a block for something that runs after Hawthorne); recorded that much earlier. */
+    std::function<int (int deviceInput)> inputLateness;
     /** Inside MELVILLE: each track records whatever is cabled to its TRACK IN jack on
         MELVILLE's patchbay (device input t), and the 2-track master takes its MASTER IN jacks
         (ROUTE master L / R), LTC chase reads its LTC IN jack (device input 96), and the only
