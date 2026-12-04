@@ -104,6 +104,11 @@ inline const MachineStory& multitrackStory (int i)
           "Tascam's DTRS eight-track on Hi8 tape, the standard in post-production and in many project studios through the "
           "90s, often chained to 24 or more tracks.",
           "No tape sound: 16 bits, clean and flat." },
+        { "Lyrec  -  Denmark  -  around 1960",
+          "Joe Meek's main machine at 304 Holloway Road: 'The main machine is a Lyrec twin-track. I usually record the voice "
+          "on one track, and the backing on the other' - then dubbed onto his EMI TR51 to build up the parts. Telstar was "
+          "made this way.",
+          "Valve-era warmth: thick, a soft top, some hiss and wobble." },
     };
     return s[juce::jlimit (0, tape::numMultitrackMachines - 1, i)];
 }
@@ -162,6 +167,10 @@ inline const MachineStory& masterStory (int i)
         { "Telefunken  -  Germany  -  1975",
           "Telefunken's studio 2-track of the 70s and 80s, the German broadcast and mastering standard.",
           "Clean, smooth and wide: a round low end and a gentle top." },
+        { "EMI  -  England  -  1950s",
+          "EMI's valve studio recorder. Joe Meek installed TR50s and TR51s at Lansdowne, and at Holloway Road the TR51 was "
+          "the machine he dubbed onto, bouncing the Lyrec's two tracks down with each new part.",
+          "Thick and warm with valve saturation, a dull top and plenty of hiss." },
     };
     return s[juce::jlimit (0, tape::numMasterMachines - 1, i)];
 }

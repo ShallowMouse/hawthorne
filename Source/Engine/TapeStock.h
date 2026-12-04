@@ -189,7 +189,7 @@ namespace tape
     constexpr int customMachine = 63;                       // a machine built by the user (see CustomSlot)
     const MachineInfo& customMachineInfo (bool master);
 
-    constexpr int numMultitrackMachines = 18;    // 6 is "None": bit-perfect (later machines are added after it)
+    constexpr int numMultitrackMachines = 19;    // 6 is "None": bit-perfect (later machines are added after it)
     constexpr int noMultitrackMachine = 6;
     inline const MachineInfo& multitrackMachine (int i)
     {
@@ -230,11 +230,13 @@ namespace tape
               0, 0, 1, 1, 1, 0, 1, 0, 0, 0.0, 16 },
             { "Tascam DA-88 (digital)", "TASCAM DA-88", "Tascam's 1993 eight-track on Hi8 tape: digital, 16-bit, the post-production and project-studio standard of the 90s. No tape sound, just 16 bits.",
               0, 0, 1, 1, 1, 0, 1, 0, 0, 0.0, 16 },
+            { "Lyrec (twin-track)", "LYREC", "Joe Meek's main machine at 304 Holloway Road: a Danish studio twin-track, voice on one track and the backing on the other. Valve-era warmth, a soft top and some hiss and wobble.",
+              -1.0, 0.04, 1.2,  1.0,  0.85, 1.0,  1.0,  2.5, 0.08 },
         };
         return i == customMachine ? customMachineInfo (false) : m[juce::jlimit (0, numMultitrackMachines - 1, i)];
     }
 
-    constexpr int numMasterMachines = 13;        // 5 is "None": bit-perfect (later machines are added after it)
+    constexpr int numMasterMachines = 14;        // 5 is "None": bit-perfect (later machines are added after it)
     constexpr int noMasterMachine = 5;
     inline const MachineInfo& masterMachine (int i)
     {
@@ -265,6 +267,8 @@ namespace tape
               -0.7, 0.04,  1.1,  1.0,  0.85, 1.0,  1.0,  2.0, 0.08 },
             { "Telefunken M15A", "TELEFUNKEN M15A", "Telefunken's 70s and 80s studio 2-track: clean, smooth and wide, a round low end and a gentle top.",
               0.8, 0.005, 1.2,  0.95, 1.05, 0.2,  0.85, -1.0, 0.03 },
+            { "EMI TR51 (valve)", "EMI TR51", "EMI's valve studio recorder of the 50s - Meek installed TR50s and TR51s at Lansdowne, and dubbed onto a TR51 at Holloway Road. Thick and warm, a dull top, plenty of hiss.",
+              -0.8, 0.045, 1.2,  0.95, 0.8,  1.3,  0.95, 2.8, 0.09 },
         };
         return i == customMachine ? customMachineInfo (true) : m[juce::jlimit (0, numMasterMachines - 1, i)];
     }

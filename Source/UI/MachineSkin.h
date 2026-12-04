@@ -202,6 +202,11 @@ struct MachineSkin
               Meter::ledBar, C (0xff0a0b0c), C (0xff07080a), C (0xffffa53a), C (0xffff4a3a), C (0xff1a1b1c), C (0xff141516), C (0xffd9dbdc), C (0xffffa53a),
               C (0xff1a1b1c), C (0xff141516), C (0xff2a2b2c),
               C (0xff141516), C (0xffd9dbdc) },
+            // Lyrec: a Danish grey studio deck, black bakelite keys, a drum counter, cream VUs
+            { "LYREC", "TWIN-TRACK", C (0xff8c9192), C (0xff7a7f80), C (0xff4e5354), C (0xff16191a), C (0xff3d4243), false,
+              Keys::bakelite, C (0xff1b1a18), C (0xffeee6cf), Counter::drum, C (0xfff3eedc), C (0xff121212),
+              Meter::vu, C (0xfff9e3ae), C (0xffe9bf62), C (0xff1d1a14), C (0xffa8231b), C (0xff6a6f70), C (0xff4e5354), C (0xffeee6cf), C (0xff1d1a14),
+              C (0xff7a7f80), C (0xff6a6f70), C (0xff4e5354), C (0xff1b1a18), C (0xffd9d9d4) },
         };
         return s[juce::jlimit (0, tape::numMultitrackMachines - 1, i)];
     }
@@ -279,6 +284,11 @@ struct MachineSkin
               Keys::ivory, C (0xfff1ead6), C (0xff1a1f22), Counter::redLed, C (0xffff3b2e), C (0xff140605),
               Meter::ppm, C (0xff151515), C (0xff0b0b0b), C (0xfff2f2ee), C (0xfff2f2ee), C (0xff5c666a), C (0xff2a2f31), C (0xfff1ead6), C (0xfff5f5f0),
               C (0xffa4adb1), C (0xff98a1a5), C (0xff7b8488), C (0xff1a1f22), C (0xffe6ebed) },
+            // EMI TR51: EMI green-grey, black bakelite keys, a black-faced PPM
+            { "EMI", "TR51", C (0xff7f9884), C (0xff6e8573), C (0xff4f6253), C (0xff151a16), C (0xff36443a), false,
+              Keys::bakelite, C (0xff1b1a18), C (0xffeee6cf), Counter::drum, C (0xfff3eedc), C (0xff121212),
+              Meter::ppm, C (0xff151515), C (0xff0b0b0b), C (0xfff2f2ee), C (0xfff2f2ee), C (0xff27302a), C (0xff1a201c), C (0xffe6e0cc), C (0xfff5f5f0),
+              C (0xff6e8573), C (0xff62786a), C (0xff4f6253), C (0xff1a201c), C (0xffd9e0d6) },
         };
         return s[juce::jlimit (0, tape::numMasterMachines - 1, i)];
     }
