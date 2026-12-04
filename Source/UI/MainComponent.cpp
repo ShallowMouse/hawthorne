@@ -856,6 +856,27 @@ MainComponent::MainComponent (juce::ApplicationProperties& p) : props (p)
     setupPanels();
 
     // (development: open a reel straight away, for screenshots)
+    // (HAWTHORNE_PROFILE_RECORD=<tracks>: a scratch reel, every track armed on its own input, recording -
+    //  for timing a big take)
+    if (const int n = juce::SystemStats::getEnvironmentVariable ("HAWTHORNE_PROFILE_RECORD", {}).getIntValue(); n > 0)
+        juce::MessageManager::callAsync ([this, n]
+        {
+            juce::String err;
+            const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("hawthorne-profile");
+            dir.deleteRecursively();
+            dir.createDirectory();
+            if (auto reel = Reel::create (dir, "Profile", 48000.0, juce::jmin (n, kMaxTracks), err))
+            {
+                loadReel (reel->getFile());
+                juce::Timer::callAfterDelay (1500, [this, n]
+                {
+                    for (int t = 0; t < juce::jmin (n, kMaxTracks); ++t) { engine.setInput (t, t); engine.setArmed (t, true); }
+                    const auto e = engine.record();
+                    std::printf ("HAWTHORNE profile: recording %d tracks %s\n", n, e.isEmpty() ? "" : e.toRawUTF8());
+                });
+            }
+            else std::printf ("HAWTHORNE profile: %s\n", err.toRawUTF8());
+        });
     if (auto open = juce::SystemStats::getEnvironmentVariable ("HAWTHORNE_OPEN_REEL", {}); open.isNotEmpty())
         juce::MessageManager::callAsync ([this, open]
         {
