@@ -3,6 +3,7 @@
 #include "MachineSkin.h"
 #include "UIHelpers.h"
 #include "Icons.h"
+#include "Wear.h"
 
 namespace hawthorne
 {
@@ -22,16 +23,8 @@ static void paintFace (juce::Graphics& g, juce::Rectangle<int> r)
     const auto& sk = skin();
     g.setGradientFill (juce::ColourGradient (sk.deck, 0.0f, (float) r.getY(), sk.deckLow, 0.0f, (float) r.getBottom(), false));
     g.fillRect (r);
-    if (sk.brushed)
-    {
-        // a hint of brushed metal
-        juce::Random rnd (7);
-        for (int y = r.getY(); y < r.getBottom(); y += 2)
-        {
-            g.setColour (juce::Colours::white.withAlpha (0.012f + 0.02f * rnd.nextFloat()));
-            g.drawHorizontalLine (y, (float) r.getX(), (float) r.getRight());
-        }
-    }
+    if (sk.brushed) wear::brushed (g, r.toFloat(), 0.3f, 0.6f);       // a hint of brushed metal
+    wear::apply (g, r.toFloat(), (float) r.getX() * 0.011f + (float) r.getY() * 0.017f);   // (lightly used)
     // a fine engraved edge between panels
     g.setColour (sk.deckEdge.withAlpha (0.6f));
     g.drawRect (r, 1);

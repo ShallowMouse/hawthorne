@@ -1,3 +1,4 @@
+#include "Wear.h"
 #include "MainComponent.h"
 #include "../Melville.h"
 #include "AlignmentPanel.h"
@@ -3450,15 +3451,8 @@ void MainComponent::paintTransport (juce::Graphics& g)
         juce::ColourGradient deckGrad (sk.deck, 0.0f, (float) deckArea.getY(), sk.deckLow, 0.0f, (float) deckArea.getBottom(), false);
         g.setGradientFill (deckGrad);
         g.fillRect (deckArea);
-        if (sk.brushed)
-        {
-            juce::Random rnd (1234);
-            for (int y = deckArea.getY(); y < deckArea.getBottom(); ++y)
-            {
-                g.setColour ((rnd.nextBool() ? juce::Colours::white : juce::Colours::black).withAlpha (0.02f + 0.04f * rnd.nextFloat()));
-                g.drawHorizontalLine (y, (float) deckArea.getX(), (float) deckArea.getRight());
-            }
-        }
+        if (sk.brushed) wear::brushed (g, deckArea.toFloat());
+        wear::apply (g, deckArea.toFloat(), 0.71f);          // (lightly used)
         g.setColour (sk.deckEdge);
         g.drawHorizontalLine (deckArea.getY(), 0.0f, (float) deckArea.getWidth());
         g.setColour (sk.deck.brighter (0.25f).withAlpha (0.5f));
