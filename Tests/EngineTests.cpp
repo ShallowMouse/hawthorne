@@ -1795,8 +1795,11 @@ static void testWind()
     const auto ran = e.getPosition();
     CHECK (e.getWindDirection() > 0 && ran > (juce::int64) (10 * kSR), "FFWD spools on (at %.1f s after 1 s)", (double) ran / kSR);
     e.stop();
-    for (int i = 0; i < 300 && e.getWindDirection() != 0; ++i) { juce::Thread::sleep (10); e.tick(); }
+    juce::int64 furthest = 0;
+    for (int i = 0; i < 300 && e.getWindDirection() != 0; ++i) { juce::Thread::sleep (10); e.tick(); furthest = juce::jmax (furthest, e.getPosition()); }
     CHECK (e.getWindDirection() == 0 && e.getPosition() > ran, "STOP brakes it to a halt (at %.1f s)", (double) e.getPosition() / kSR);
+    CHECK (furthest > e.getPosition(), "the tape springs back when the brakes grab (%.3f s)", (double) (furthest - e.getPosition()) / kSR);
+    std::printf ("    brakes grab: the tape springs back %.3f s\n", (double) (furthest - e.getPosition()) / kSR);
     e.spoolWind (-1);
     for (int i = 0; i < 1500 && e.getWindDirection() != 0; ++i) { juce::Thread::sleep (10); e.tick(); }
     CHECK (e.getPosition() == 0, "REW spools back to the head (at %lld)", (long long) e.getPosition());

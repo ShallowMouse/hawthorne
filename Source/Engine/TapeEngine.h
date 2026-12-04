@@ -421,8 +421,10 @@ private:
     struct Wind
     {
         bool active = false, braking = false, creeping = false, rollAfter = false, moved = false;
+        bool settling = false;                          // brakes on: the tape springs back and settles
         juce::int64 target = 0;
         double pos = 0.0, vel = 0.0, lastMs = 0.0;     // samples, samples/s
+        double settleFrom = 0.0, settleAmp = 0.0, settleT = 0.0, peakV = 0.0, lastDir = 1.0;
     };
     bool windPhysics = false;
     int windStyle = 2;

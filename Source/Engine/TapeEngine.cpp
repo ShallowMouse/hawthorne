@@ -1649,22 +1649,85 @@ void TapeEngine::windStep()
 
     const double sr = reel->sampleRate;
     const double perIps = sr / juce::jmax (1.0, reel->ips);     // samples/s of tape time per 1 ips
-    const double vmax = maxIps * perIps, accel = vmax / accelTime, brake = vmax / brakeTime;
-    const double creepV = creepIps * perIps, creepA = creepV / creepAccel;
     auto sgn = [] (double x) { return x < 0.0 ? -1.0 : 1.0; };
     auto towards = [] (double v, double goal, double step) { return v < goal ? juce::jmin (goal, v + step) : juce::jmax (goal, v - step); };
+
+    // Fast wind is the take-up motor turning its reel: the fuller that reel, the faster the tape goes.
+    // Winding forward from the head of the reel starts slower and gets quicker; rewinding, the reverse.
+    const double len = juce::jmax (1.0, (double) juce::jmax (getReelLength(), (juce::int64) (wind.pos + 1.0), wind.target));
+    const double along = juce::jlimit (0.0, 1.0, wind.pos / len);
+    const double dirNow = wind.vel != 0.0 ? sgn (wind.vel) : sgn ((double) wind.target - wind.pos);
+    const double takeUp = dirNow > 0.0 ? along : 1.0 - along;               // how full the reel winding on is
+    const double pack = 0.72 + 0.56 * std::sqrt (0.25 + 0.75 * takeUp) - 0.28;  // radius of its pack, roughly (0.72..1.0)
+    const double vmax = maxIps * perIps * (quick ? 1.0 : pack), accel = maxIps * perIps / accelTime, brake = maxIps * perIps / brakeTime;
+    const double creepV = creepIps * perIps, creepA = creepV / creepAccel;
+
+    // (quick wind lands straight on a locate point; STOP always has the real brakes)
+    const bool quickBrakes = quick && ! wind.braking;
+    // Braking: the reel motors pull against the spin (strongest at speed, easing as it slows); then
+    // under the last bit of speed the mechanical band brakes grab and stop the reels hard.
+    const double grabV = 0.05 * maxIps * perIps;
+    auto brakeAt = [&] (double v)
+    {
+        const double a = std::abs (v);
+        if (quickBrakes) return brake;
+        return a < grabV ? brake * 2.6 : brake * (0.5 + 0.75 * a / (maxIps * perIps));
+    };
+    // how far the tape runs before it stops, from speed v (the same braking, summed up)
+    auto stoppingDistance = [&] (double v)
+    {
+        if (quickBrakes) return v * v / (2.0 * brake);
+        const double a = std::abs (v), c = 0.5, k = 0.75 / (maxIps * perIps);
+        const double motor = a > grabV ? ((k * a - c * std::log ((c + k * a))) - (k * grabV - c * std::log ((c + k * grabV)))) / (brake * k * k) : 0.0;
+        const double g = juce::jmin (a, grabV);
+        return motor + g * g / (2.0 * brake * 2.6);
+    };
+
+    // brakes on: the tape (stretched a little between the reels) springs back and settles
+    if (wind.settling)
+    {
+        wind.settleT += dt;
+        const double t = wind.settleT;
+        wind.pos = juce::jmax (0.0, wind.settleFrom - wind.settleAmp * (1.0 - std::exp (-t / 0.035) * std::cos (2.0 * juce::MathConstants<double>::pi * t / 0.11)));
+        wind.vel = 0.0;
+        position.store ((juce::int64) wind.pos);
+        windPosA.store (wind.pos);
+        windVelA.store (0.0);
+        if (t > 0.22)
+        {
+            const bool toTarget = ! wind.braking && std::abs ((double) wind.target - wind.pos) < 0.05 * sr;
+            wind.settling = false;
+            if (wind.braking || toTarget) windFinish (toTarget ? wind.target : (juce::int64) wind.pos);
+            else wind.creeping = true;     // (a little off the mark: creep onto it)
+        }
+        return;
+    }
+    auto settle = [&] ()
+    {
+        // the harder it was going, the more it springs back (up to about an inch of tape)
+        const double inches = quickBrakes ? 0.0 : juce::jlimit (0.0, 1.0, wind.peakV / (maxIps * perIps)) * 0.9;
+        wind.settling = inches > 0.05;
+        wind.settleFrom = wind.pos;
+        wind.settleAmp = sgn (wind.lastDir) * inches * perIps;
+        wind.settleT = 0.0;
+        wind.peakV = 0.0;
+        return wind.settling;
+    };
+
+    if (wind.vel != 0.0) wind.lastDir = wind.vel;
+    wind.peakV = juce::jmax (wind.peakV, std::abs (wind.vel));
 
     double err = (double) wind.target - wind.pos;
 
     if (wind.braking)
     {
-        wind.vel = towards (wind.vel, 0.0, brake * dt);
+        wind.vel = towards (wind.vel, 0.0, brakeAt (wind.vel) * dt);
         wind.pos += wind.vel * dt;
         if (wind.pos <= 0.0) { wind.pos = 0.0; wind.vel = 0.0; }
         position.store ((juce::int64) wind.pos);
         windPosA.store (wind.pos);
         windVelA.store (wind.vel);
-        if (wind.vel == 0.0)
+        if (wind.vel == 0.0 && ! settle())
             windFinish ((juce::int64) wind.pos);
         return;
     }
@@ -1676,13 +1739,13 @@ void TapeEngine::windStep()
     if (! wind.creeping)
     {
         const double dir = sgn (err);
-        const double stopping = wind.vel * wind.vel / (2.0 * brake);
+        const double stopping = stoppingDistance (wind.vel);
         const bool towardTarget = wind.vel * dir >= 0.0;
 
         if (towardTarget && std::abs (err) > stopping * brakeLate)
             wind.vel = towards (wind.vel, dir * vmax, accel * dt);
         else
-            wind.vel = towards (wind.vel, 0.0, brake * dt);
+            wind.vel = towards (wind.vel, 0.0, brakeAt (wind.vel) * dt);
 
         wind.pos += wind.vel * dt;
         wind.moved = true;
@@ -1691,6 +1754,7 @@ void TapeEngine::windStep()
         if (wind.vel == 0.0)
         {
             err = (double) wind.target - wind.pos;
+            if (settle()) return;      // (brakes on from speed: spring back, settle, then creep if it must)
             if (std::abs (err) < 0.002 * sr) { windFinish (wind.target); return; }
             wind.creeping = true;      // overshot (or fell short): creep onto it
         }
