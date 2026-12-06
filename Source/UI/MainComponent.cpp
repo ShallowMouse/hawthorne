@@ -3146,14 +3146,19 @@ void MainComponent::timerCallback()
         {
             const auto pos = engine.getPosition();
             juce::String now, next;
+            juce::StringArray all;
+            int index = -1;
             for (auto& m : reel->markers)       // (in time order)
             {
-                if (m.position <= pos) now = m.name;
-                else { next = m.name; break; }
+                all.add (m.name);
+                if (m.position <= pos) { now = m.name; index = all.size() - 1; }
+                else if (next.isEmpty()) next = m.name;
             }
             const juce::SpinLock::ScopedLockType sl (t.markerLock);
             t.markerNow = now;
             t.markerNext = next;
+            t.markerList = all;
+            t.markerIndex = index;
         }
         }
     }
