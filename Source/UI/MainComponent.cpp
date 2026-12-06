@@ -3224,6 +3224,34 @@ void MainComponent::timerCallback()
     frameMasterRms = { engine.popMasterRms (0), engine.popMasterRms (1) };
     frameMasterPeak = { engine.popMasterPeak (0), engine.popMasterPeak (1) };
 
+    // the meter bridge (MELVILLE's hardware): what the meters read, and what they are
+    if (melville::isHosted())
+    {
+        const int n = reel != nullptr ? juce::jmin (reel->numTracks, juce::jmin (96, bridge.modules.size())) : 0;
+        for (int t = 0; t < n; ++t) melville::bridge::level (melville::bridge::hawthorne, t, framePeak[(size_t) t]);
+        melville::bridge::level (melville::bridge::hawthorne, n, frameMasterPeak[0]);
+        melville::bridge::level (melville::bridge::hawthorne, n + 1, frameMasterPeak[1]);
+        juce::StringArray names;
+        juce::String armedNow, colours;
+        bool anyArmed = false;
+        for (int t = 0; t < n; ++t)
+        {
+            const auto& tr = reel->tracks[(size_t) t];
+            names.add (tr.name.isNotEmpty() ? tr.name : "Track " + juce::String (t + 1));
+            const bool a = engine.isArmed (t);
+            anyArmed = anyArmed || a;
+            armedNow << (a ? "1" : "0");
+            if (t > 0) colours << ",";
+            if (tr.colour != 0) colours << juce::String::toHexString ((int) (tr.colour & 0xffffffu)).paddedLeft ('0', 6);
+        }
+        names.add ("MASTER L");
+        names.add ("MASTER R");
+        armedNow << "00";
+        melville::bridge::layout (melville::bridge::hawthorne, names, 2, armedNow, colours,
+                                  reel != nullptr ? "HAWTHORNE  " + reel->getName().toUpperCase() : juce::String ("HAWTHORNE"),
+                                  anyArmed || rec);
+    }
+
     for (int t = 0; t < bridge.modules.size(); ++t)
     {
         auto* m = bridge.modules[t];

@@ -16,6 +16,12 @@ namespace hawthorne { class NetReceiver; }
 namespace melville
 {
     inline bool isHosted() noexcept { return false; }
+    namespace bridge     // (the meter bridge is MELVILLE's: on its own, nothing to tell it)
+    {
+        enum { hawthorne = 0, whitman = 1 };
+        inline void level (int, int, float) noexcept {}
+        inline void layout (int, const juce::StringArray&, int, const juce::String&, const juce::String&, const juce::String&, bool) {}
+    }
     inline bool attach (juce::AudioDeviceManager&, const char*) { return false; }
     inline std::unique_ptr<juce::Component> midiInputsPanel (juce::AudioDeviceManager&) { return {}; }
     inline hawthorne::NetReceiver* networkReceiver() noexcept { return nullptr; }
